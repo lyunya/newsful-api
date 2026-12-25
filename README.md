@@ -48,6 +48,7 @@ It also still runs as a traditional server (`npm start`) on any Node host — mi
 | `TEST_DATABASE_URL` | Postgres connection string for tests | local `newsful-test` db |
 | `JWT_SECRET` | Token signing secret — **required in production** | dev-only fallback |
 | `JWT_EXPIRY` | Token lifetime | `7d` |
+| `GOOGLE_CLIENT_ID` | OAuth client ID for Google sign-in; must match the site's | Newsful's own client (empty turns it off) |
 | `DATABASE_SSL` | `true`/`false`, TLS to Postgres | `true` in production |
 
 ## API
@@ -112,6 +113,15 @@ Body: `{ "email": string, "password": string }`
 
 Responds `200` with `{ "authToken": "…", "user": { "id": 1, "email": "…" } }`.
 Errors: `400` missing fields, `401` wrong credentials.
+
+### `POST /api/auth/google` — log in or register with Google
+
+Body: `{ "credential": string, "password": string? }`, where `credential` is the ID token from Google's sign-in button.
+
+Responds like login: `200`, or `201` when it created the account.
+Errors: `400` missing or malformed fields, `401` invalid token or wrong password, `503` when `GOOGLE_CLIENT_ID` is empty or Google can't be reached.
+
+Newsful doesn't verify email addresses at sign-up, so an address that already has a password account isn't linked silently. The response is `409` with `"code": "password_required"`; repeat the request with that account's password once, and Google opens the account from then on.
 
 Login and registration are rate limited (30 attempts / 15 min per IP).
 

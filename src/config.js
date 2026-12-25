@@ -38,4 +38,9 @@ export default {
     : isProduction,
   JWT_SECRET: process.env.JWT_SECRET || 'dev-only-secret',
   JWT_EXPIRY: process.env.JWT_EXPIRY || '7d',
+  // Public identifier, not a secret; must match the site's. An empty
+  // value turns Google sign-in off.
+  GOOGLE_CLIENT_ID:
+    process.env.GOOGLE_CLIENT_ID ??
+    '1030781820940-2qg864p33m6lcadtdfmm53g90756p4pm.apps.googleusercontent.com',
 };
