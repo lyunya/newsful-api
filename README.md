@@ -89,6 +89,8 @@ Responds `200` with:
 }
 ```
 
+Headlines whose feed carries no picture get the preview image from the article page, except Google News links, which have none (`image` is `null`).
+
 Cached like `/api/news`; a cold failure responds `502`.
 
 ### `POST /api/users` — register

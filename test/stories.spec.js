@@ -187,6 +187,29 @@ test("getStories builds stories from the feeds and caches them", async () => {
   assert.equal(calls, callsAfterFirst);
 });
 
+test("getStories looks up pictures the feeds leave out", async () => {
+  const pages = [];
+  const fetchImpl = (url) => {
+    if (!url.startsWith("https://example.com/")) return storyFeedFetch(url);
+    pages.push(url);
+    // One page being down must not take the story with it.
+    if (pages.length === 1) return Promise.reject(new Error("offline"));
+    return Promise.resolve({
+      ok: true,
+      url,
+      text: () =>
+        Promise.resolve(
+          '<meta property="og:image" content="https://x.test/photo.jpg">',
+        ),
+    });
+  };
+  const { stories } = await getStories({ fetchImpl });
+  const images = members(stories[0]).map(({ image }) => image);
+  assert.equal(pages.length, images.length);
+  assert.equal(images.filter((image) => image === null).length, 1);
+  assert.ok(images.includes("https://x.test/photo.jpg"));
+});
+
 test("GET /api/stories needs no auth, is CDN-cacheable, and reports outages as 502", async () => {
   app.set("newsFetchImpl", storyFeedFetch);
   const ok = await supertest(app).get("/api/stories").expect(200);

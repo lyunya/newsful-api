@@ -1,7 +1,11 @@
 // Fetches a wide pool of recent headlines and groups the ones that report the
 // same story (see story-matcher.js). Cached in memory; stale results are
 // served if the feeds are unreachable.
-import { parseFeed, FEED_HEADERS } from "../news/news-service.js";
+import {
+  fetchArticleImage,
+  parseFeed,
+  FEED_HEADERS,
+} from "../news/news-service.js";
 import { STORY_SOURCES } from "./story-sources.js";
 import { matchStories } from "./story-matcher.js";
 
@@ -43,6 +47,20 @@ export async function fetchStoryPool(fetchImpl = fetch, now = Date.now()) {
     });
 }
 
+// Some feeds carry no pictures. Looks them up on the article pages, only for
+// the few headlines that made it into a story.
+async function addMissingImages(stories, fetchImpl) {
+  const articles = stories.flatMap(({ lanes }) => Object.values(lanes).flat());
+  await Promise.all(
+    articles
+      .filter((article) => !article.image)
+      .map(async (article) => {
+        article.image = await fetchArticleImage(article, fetchImpl);
+      }),
+  );
+  return stories;
+}
+
 // Returns { stories: [...], outlets: n, headlines: n }.
 export async function getStories({ fetchImpl = fetch } = {}) {
   if (cached && cached.expires > Date.now()) return cached.data;
@@ -52,7 +70,7 @@ export async function getStories({ fetchImpl = fetch } = {}) {
     if (pool.length === 0) throw new Error("All story feeds came back empty");
 
     const data = {
-      stories: matchStories(pool),
+      stories: await addMissingImages(matchStories(pool), fetchImpl),
       outlets: new Set(pool.map((article) => article.source)).size,
       headlines: pool.length,
     };
