@@ -191,7 +191,7 @@ test("GET /api/stories needs no auth, is CDN-cacheable, and reports outages as 5
   app.set("newsFetchImpl", storyFeedFetch);
   const ok = await supertest(app).get("/api/stories").expect(200);
   assert.equal(ok.body.stories.length, 1);
-  assert.match(ok.headers["cache-control"], /s-maxage=\d+/);
+  assert.match(ok.headers["netlify-cdn-cache-control"], /durable, s-maxage=\d+/);
 
   clearStoriesCache();
   app.set("newsFetchImpl", () => Promise.reject(new Error("offline")));

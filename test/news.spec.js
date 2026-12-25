@@ -206,7 +206,7 @@ test("getNews takes turns between outlets so one feed can't fill a lane", async 
 test("GET /api/news is cacheable by the CDN", async () => {
   app.set("newsFetchImpl", fakeFetch);
   const res = await supertest(app).get("/api/news").expect(200);
-  assert.match(res.headers["cache-control"], /s-maxage=\d+/);
+  assert.match(res.headers["netlify-cdn-cache-control"], /durable, s-maxage=\d+/);
   app.set("newsFetchImpl", null);
 });
 

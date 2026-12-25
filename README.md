@@ -26,13 +26,15 @@ npm run migrate:test
 npm test
 ```
 
-## Deploying (Vercel + Neon)
+## Deploying (Netlify + Neon)
 
-The repo is set up to run as a single Vercel serverless function (`api/index.js` + `vercel.json`); pending migrations apply themselves on cold start.
+The repo runs as a single Netlify function (`netlify/functions/api.js` + `netlify.toml`); pending migrations apply themselves on cold start.
 
-1. In [Vercel](https://vercel.com/new), import this repository as a new project (no build settings needed).
-2. In the project's **Storage** tab, create a **Neon** Postgres database (free tier) and connect it — this injects `DATABASE_URL` automatically.
-3. In **Settings → Environment Variables**, add `JWT_SECRET` (e.g. `openssl rand -hex 32`) and redeploy.
+1. Create a Netlify project for this repository (no build settings needed — they're in `netlify.toml`).
+2. In **Project configuration → Environment variables**, add `DATABASE_URL` (the pooled connection string from [Neon](https://console.neon.tech)) and `JWT_SECRET` (e.g. `openssl rand -hex 32`).
+3. Deploy, or redeploy if the project was already live — functions only pick up new variables on the next deploy.
+
+News and story responses are cached on Netlify's CDN (`src/middleware/cdn-cache.js`), so most visits don't use a function call.
 
 It also still runs as a traditional server (`npm start`) on any Node host — migrations run before boot there too.
 
@@ -40,6 +42,7 @@ It also still runs as a traditional server (`npm start`) on any Node host — mi
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
+| `NODE_ENV` | `production` turns on TLS to Postgres and requires the secrets below | `production` on Netlify, else `development` |
 | `PORT` | Listen port | `8000` |
 | `DATABASE_URL` | Postgres connection string | local `newsful` db |
 | `TEST_DATABASE_URL` | Postgres connection string for tests | local `newsful-test` db |
