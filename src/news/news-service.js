@@ -110,9 +110,13 @@ function firstValue(...values) {
   return values.find((value) => typeof value === "string" && value);
 }
 
+// NBC, for one, lists a video stream where the picture would be.
+const VIDEO_URL = /\.(m3u8|mpd|mp4|m4v|mov|webm|mp3)(\?|$)/i;
+
 function isUsefulImageUrl(url) {
   return (
     url &&
+    !VIDEO_URL.test(url) &&
     !url.includes("tracking/npr-rss-pixel") &&
     !url.includes("/gnews/logo/") &&
     !/\/-DR60l-K8vnyi99NZovm9HlXyZwQ85GMDxiwJWzoasZYCUrPuUM_P_4Rb7ei03j-0nRs0c4F=/.test(
@@ -121,11 +125,21 @@ function isUsefulImageUrl(url) {
   );
 }
 
+// The first picture listed, at the largest width offered: the Guardian lists
+// the same one at 140, 460 and 700 pixels.
 function imageUrlFromMedia(value) {
-  const media = Array.isArray(value) ? value[0] : value;
-  if (!media || typeof media !== "object") return null;
-  const url = firstValue(media["@_url"], media.url);
-  return isUsefulImageUrl(url) ? url : null;
+  const pictures = toArray(value)
+    .map((media) => ({
+      url: firstValue(media?.["@_url"], media?.url),
+      width: Number(media?.["@_width"]) || 0,
+    }))
+    .filter(({ url }) => isUsefulImageUrl(url));
+  if (pictures.length === 0) return null;
+
+  const file = (url) => url.split("?")[0];
+  return pictures
+    .filter(({ url }) => file(url) === file(pictures[0].url))
+    .reduce((best, next) => (next.width > best.width ? next : best)).url;
 }
 
 function imageUrlFromHtml(value) {
@@ -157,7 +171,8 @@ function isGoogleNewsLink(url) {
   }
 }
 
-async function fetchArticleImage(article, fetchImpl) {
+// The preview picture from the article's own page, or null.
+export async function fetchArticleImage(article, fetchImpl) {
   if (isGoogleNewsLink(article.url)) return null;
 
   try {

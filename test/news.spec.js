@@ -135,6 +135,30 @@ test("parseFeed normalizes items and strips the source suffix from titles", () =
   assert.match(articles[0].published, /^2026-07-01T00:12:11/);
 });
 
+const imageFrom = (media) =>
+  parseFeed(
+    `<rss><channel><item><title>A</title><link>https://x.test/a</link>${media}</item></channel></rss>`,
+    "neutral",
+  )[0].image;
+
+test("parseFeed skips a video and uses its still picture", () => {
+  assert.equal(
+    imageFrom(`<media:content url="https://x.test/abs/index.m3u8" medium="video"/>
+      <media:thumbnail url="https://x.test/still.jpg"/>`),
+    "https://x.test/still.jpg",
+  );
+});
+
+test("parseFeed takes the first picture at its largest width", () => {
+  assert.equal(
+    imageFrom(`<media:content width="140" url="https://x.test/a.jpg?width=140"/>
+      <media:content width="700" url="https://x.test/a.jpg?width=700"/>
+      <media:content width="460" url="https://x.test/a.jpg?width=460"/>
+      <media:content width="2000" url="https://x.test/another.jpg"/>`),
+    "https://x.test/a.jpg?width=700",
+  );
+});
+
 test("parseFeed handles a feed with a single item and with none", () => {
   const single = feedXml("bbc.com", "BBC", 1);
   assert.equal(parseFeed(single, "neutral").length, 1);
