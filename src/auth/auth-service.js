@@ -6,10 +6,18 @@ const AuthService = {
   getUserWithEmail(db, email) {
     return db('newsful_users').whereRaw('lower(email) = lower(?)', [email]).first();
   },
+  getUserWithGoogleId(db, googleId) {
+    return db('newsful_users').where({ google_id: googleId }).first();
+  },
+  linkGoogle(db, id, googleId) {
+    return db('newsful_users').where({ id }).update({ google_id: googleId });
+  },
   getUserById(db, id) {
     return db('newsful_users').where({ id }).first();
   },
-  comparePasswords(password, hash) {
+  async comparePasswords(password, hash) {
+    // Accounts created with Google have no password to match.
+    if (!hash) return false;
     return bcrypt.compare(password, hash);
   },
   createJwt(user) {
