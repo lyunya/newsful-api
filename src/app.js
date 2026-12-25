@@ -97,19 +97,11 @@ function respondStartupFailure(res, message) {
 }
 
 export default async function handler(req, res) {
-  // Answer with the actual problem instead of the platform's opaque
-  // FUNCTION_INVOCATION_FAILED page.
-  const problems = missingProductionConfig();
-  if (problems.length > 0) {
-    console.error('Startup failed:', problems.join('; '));
-    return respondStartupFailure(res, problems.join('; '));
-  }
-
   const db = serverlessApp?.get('db') ?? createDb();
   serverlessApp ??= makeApp(db);
 
-  // News, stories and the health check never touch the database, so they
-  // don't wait for (or fail with) the schema check.
+  // News, stories and the health check use neither the database nor the JWT
+  // secret, so they don't wait for (or fail with) the checks below.
   const path = (req.url ?? '').split('?')[0];
   const needsDb =
     path !== '/' &&
@@ -117,6 +109,14 @@ export default async function handler(req, res) {
     !path.startsWith('/api/stories');
 
   if (needsDb) {
+    // Answer with the actual problem instead of the platform's opaque
+    // crash page.
+    const problems = missingProductionConfig();
+    if (problems.length > 0) {
+      console.error('Startup failed:', problems.join('; '));
+      return respondStartupFailure(res, problems.join('; '));
+    }
+
     ready ??= (async () => {
       await runMigrations();
       await ensureSchema(db);

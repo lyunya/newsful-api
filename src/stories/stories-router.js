@@ -1,6 +1,7 @@
 import express from "express";
 import { getStories } from "./stories-service.js";
 import { newsRateLimit } from "../middleware/rate-limit.js";
+import { setCdnCache } from "../middleware/cdn-cache.js";
 
 const storiesRouter = express.Router();
 
@@ -9,10 +10,7 @@ storiesRouter.get("/", newsRateLimit, async (req, res) => {
     const stories = await getStories({
       fetchImpl: req.app.get("newsFetchImpl") || fetch,
     });
-    res.set(
-      "Cache-Control",
-      "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
-    );
+    setCdnCache(res);
     res.json(stories);
   } catch (error) {
     console.error("Story feeds unavailable:", error.message);

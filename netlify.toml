@@ -1,0 +1,10 @@
+[build]
+  # Nothing to compile; Netlify bundles netlify/functions on its own.
+  command = "echo 'No build step'"
+  publish = "public"
+
+[functions]
+  # nft keeps the source tree intact, which knex (dynamic requires) and
+  # src/migrate.js (reads migrations/ from disk) both rely on.
+  node_bundler = "nft"
+  included_files = ["migrations/*.sql"]

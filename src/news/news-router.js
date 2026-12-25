@@ -1,6 +1,7 @@
 import express from "express";
 import { getNews } from "./news-service.js";
 import { newsRateLimit } from "../middleware/rate-limit.js";
+import { setCdnCache } from "../middleware/cdn-cache.js";
 
 const newsRouter = express.Router();
 
@@ -13,12 +14,7 @@ newsRouter.get("/", newsRateLimit, async (req, res) => {
     const news = await getNews(query, {
       fetchImpl: req.app.get("newsFetchImpl") || fetch,
     });
-    // Let the CDN answer repeat requests so most visitors never reach the
-    // function; stale copies are served while a fresh one is fetched.
-    res.set(
-      "Cache-Control",
-      "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
-    );
+    setCdnCache(res);
     res.json(news);
   } catch (error) {
     console.error("News feeds unavailable:", error.message);

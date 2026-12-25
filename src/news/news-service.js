@@ -47,7 +47,7 @@ const IMAGE_ARTICLES_PER_LANE = 12;
 const parser = new XMLParser({ ignoreAttributes: false });
 
 export const FEED_HEADERS = {
-  "user-agent": "newsful/2 (+https://newsful.vercel.app)",
+  "user-agent": "newsful/2 (+https://newsful.netlify.app)",
 };
 const cache = new Map();
 
@@ -162,7 +162,7 @@ async function fetchArticleImage(article, fetchImpl) {
 
   try {
     const response = await fetchImpl(article.url, {
-      headers: { "user-agent": "newsful/2 (+https://newsful.vercel.app)" },
+      headers: { "user-agent": "newsful/2 (+https://newsful.netlify.app)" },
       signal: AbortSignal.timeout(IMAGE_TIMEOUT_MS),
     });
     if (!response.ok) return null;
@@ -264,7 +264,7 @@ async function fetchLane(lane, query, fetchImpl, enrichImages) {
   const perDomain = await Promise.allSettled(
     lane.domains.map(async (domain) => {
       const response = await fetchImpl(feedUrl(domain, query), {
-        headers: { "user-agent": "newsful/2 (+https://newsful.vercel.app)" },
+        headers: { "user-agent": "newsful/2 (+https://newsful.netlify.app)" },
         signal: AbortSignal.timeout(FEED_TIMEOUT_MS),
       });
       if (!response.ok) {
